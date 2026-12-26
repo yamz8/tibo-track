@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.2 · 2026-12-26
+
+- Simplify the horizontal countdown to just the time and units. The open-panel underline now spans the full label, even as the countdown changes length.
+
 ## 1.18.1 · 2026-12-26
 
 - Align the stopwatch with neighboring bar icons and give the countdown stronger digits and smaller unit labels. The vertical bar keeps its stacked layout.

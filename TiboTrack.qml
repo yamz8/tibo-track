@@ -11,6 +11,8 @@ BarWidget {
     moduleName: "yamz8.tibo-track"
     implicitWidth: button.implicitWidth
     implicitHeight: button.implicitHeight
+    // Let Omarchy underline just the painted label, excluding the click padding.
+    readonly property real openPanelIndicatorWidth: button.showTimer ? timerLabel.implicitWidth : button.labelWidth
 
     property bool opened: false
     property var liveEvent: ({})
@@ -97,8 +99,8 @@ BarWidget {
         readonly property bool showTimer: root.timed && !root.vertical
         labelVisible: !showTimer
         fixedWidth: showTimer ? Math.ceil(timerLabel.implicitWidth + 2 * scaledHorizontalMargin) : -1
-        text: root.timed ? root.icon + (root.vertical ? "\n" : " ") + Display.literal(
-            root.vertical ? root.durationText.replace(/\s+/g, "\n") : root.durationText)
+        text: root.timed ? Display.literal(
+            root.vertical ? root.icon + "\n" + root.durationText.replace(/\s+/g, "\n") : root.durationText)
             : root.vertical ? root.icon : root.icon + " " + Display.literal(stringsCatalog.t(
                 root.phase === "hinted" ? "hintShort" : root.phase === "delivered" ? "landedShort"
                 : root.phase === "awaiting" ? "waitingShort"
@@ -133,15 +135,6 @@ BarWidget {
             readonly property var fields: button.showTimer
                 ? Display.durationFields(root.durationText, Commons.I18n.zeroDigit) : []
 
-            OpticalGlyph {
-                width: Style.bar.iconCanvas
-                height: timerLabel.height
-                text: root.icon
-                fontFamily: button.fontFamily
-                fontSize: button.fontSize
-                paintedSize: Style.bar.iconSize
-                color: button.activeColor
-            }
             Repeater {
                 model: timerLabel.fields.length
                 Row {
