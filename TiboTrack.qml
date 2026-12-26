@@ -1,0 +1,159 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+import "Display.js" as Display
+
+BarWidget {
+    id: root
+    moduleName: "yamz8.tibo-track"
+    implicitWidth: button.implicitWidth
+    implicitHeight: button.implicitHeight
+
+    property bool opened: false
+    property var liveEvent: ({})
+    property double now: Date.now()
+    readonly property bool automatic: setting("autoRefresh", true) === true
+    readonly property string phase: Display.phase(liveEvent, now)
+    readonly property bool timed: phase === "timed"
+    readonly property double expires: Display.stateExpiry(liveEvent, phase)
+    readonly property string durationText: Display.countdown(
+        Display.remainingSeconds(liveEvent.target, now), stringsCatalog,
+        function(value) { return Commons.I18n.formatNumber(value) })
+    readonly property string icon: "󰔛"
+    readonly property string scriptPath: decodeURIComponent(String(Qt.resolvedUrl("schedule.py")).slice(7))
+
+    function open() {
+        if (opened) return
+        details.resetActions()
+        now = Date.now()
+        opened = true
+    }
+    function close() {
+        opened = false
+        // Schedule the next bar tick from the actual close time.
+        now = Date.now()
+    }
+    function refresh() { fetch(false) }
+    function loadSchedule() {
+        if (bar) fetch(!automatic)
+    }
+    // The bar injects settings after attaching itself. Wait for both before
+    // deciding whether startup may contact the feed.
+    onBarChanged: if (bar) Qt.callLater(loadSchedule)
+    onAutomaticChanged: if (bar && automatic) Qt.callLater(loadSchedule)
+
+    function fetch(cachedOnly) {
+        if (fetcher.running) return
+        fetcher.readingCache = cachedOnly
+        fetcher.command = ["python3", root.scriptPath].concat(cachedOnly ? ["--cached"] : [])
+        fetcher.running = true
+    }
+    Translations { id: stringsCatalog; directory: Qt.resolvedUrl("i18n") }
+
+    Timer {
+        interval: 600000
+        repeat: true
+        running: root.bar !== null && root.automatic
+        onTriggered: root.refresh()
+    }
+
+    Process {
+        id: fetcher
+        property bool readingCache: false
+        stdout: StdioCollector { id: output; waitForEnd: true }
+        onExited: function(code) {
+            root.now = Date.now()
+            try {
+                if (code !== 0) throw new Error("Feed helper failed")
+                root.liveEvent = JSON.parse(output.text)
+                if (!readingCache && root.liveEvent.newDelivery && root.setting("notifyOnDelivery", false) === true) {
+                    Quickshell.execDetached(["omarchy", "notification", "send", "-g", root.icon,
+                        Display.literal(stringsCatalog.t("title")), Display.literal(stringsCatalog.t("deliveryNotice")),
+                        "--exec", "omarchy-shell", "shell", "summon", root.moduleName])
+                }
+            } catch (e) {
+                root.liveEvent = Object.assign({}, root.liveEvent, {failed: true})
+            }
+            if (readingCache && root.automatic) Qt.callLater(root.loadSchedule)
+        }
+    }
+
+    Timer {
+        running: root.timed || root.expires > root.now || (root.opened && (details.countUp || details.historyOpen))
+        repeat: true
+        interval: root.timed ? Display.tickInterval(root.liveEvent.target, root.now, root.opened)
+            : details.countUp ? Display.nextMinute(root.liveEvent.archiveAt, root.now)
+            : root.expires ? Math.max(16, Math.min(60000, root.expires - root.now)) : 60000
+        onTriggered: root.now = Date.now()
+    }
+
+    WidgetButton {
+        id: button
+        anchors.fill: parent
+        bar: root.bar
+        text: root.timed ? root.icon + (root.vertical ? "\n" : " ") + Display.literal(
+            root.vertical ? root.durationText.replace(/\s+/g, "\n") : root.durationText)
+            : root.vertical ? root.icon : root.icon + " " + Display.literal(stringsCatalog.t(
+                root.phase === "hinted" ? "hintShort" : root.phase === "delivered" ? "landedShort"
+                : root.phase === "awaiting" ? "waitingShort"
+                : root.phase === "delayed" ? "delayShort" : "shortName"))
+        active: root.timed || root.expires > root.now
+        activeColor: root.phase === "delivered" ? details.confirmedColor
+            : root.phase === "hinted" || root.phase === "delayed" ? Commons.Color.warning
+            : root.timed && details.remaining < 60 ? Commons.Color.urgent : Commons.Color.accent
+        pressFeedbackButtons: Qt.LeftButton
+        tooltipText: Display.literal(stringsCatalog.t("barTooltip").arg(stringsCatalog.t("title"))
+            .arg(details.postDeadline ? details.deadlineInfo
+                 : details.countUp ? stringsCatalog.t("recorded").arg(details.announcementDate)
+                                 : details.statusText))
+        onPressed: function(mouseButton) {
+            if (mouseButton === Qt.LeftButton) {
+                if (root.opened) root.close()
+                else root.open()
+            }
+        }
+    }
+
+    KeyboardPanel {
+        id: popup
+        anchorItem: root
+        bar: root.bar
+        owner: root
+        open: root.opened
+        focusTarget: details
+        padding: Style.spacing.controlPaddingY
+        contentWidth: fittedContentWidth(Style.space(388))
+        contentHeight: fittedContentHeight(details.implicitHeight)
+        ResetDetails {
+            id: details
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: Math.max(0, Style.spacing.controlPaddingX - popup.padding)
+            eventData: root.liveEvent
+            clockPattern: Display.clockPattern(root.bar && root.bar.layoutConfig, root.vertical)
+            onDismiss: root.close()
+            now: root.now
+            strings: stringsCatalog
+            busy: fetcher.running
+            automatic: root.automatic
+            notifyOnDelivery: root.setting("notifyOnDelivery", false) === true
+            panelOpen: root.opened
+            onRefresh: root.broadcast("refresh")
+            onToggleAutomatic: {
+                if (root.bar && root.bar.shell)
+                    root.bar.shell.updateEntryInline(root.moduleName, Object.assign({}, root.settings, {autoRefresh: !root.automatic}))
+            }
+            onToggleDelivery: {
+                if (root.bar && root.bar.shell)
+                    root.bar.shell.updateEntryInline(root.moduleName, Object.assign({}, root.settings, {notifyOnDelivery: !details.notifyOnDelivery}))
+            }
+            onVisit: function(url) {
+                Qt.openUrlExternally(url)
+                root.close()
+            }
+        }
+    }
+}

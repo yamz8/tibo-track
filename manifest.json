@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "yamz8.tibo-track",
+  "name": "Tibo Track",
+  "version": "1.18.0",
+  "author": "yamz8",
+  "license": "MIT",
+  "description": "Track Codex reset announcements and browse 12 weeks of reset history.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "TiboTrack.qml" },
+  "barWidget": {
+    "displayName": "Tibo Track",
+    "description": "Checks the codexreset.ai schedule and X signals every ten minutes.",
+    "category": "Time",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": { "autoRefresh": true, "notifyOnDelivery": false },
+    "schema": [
+      { "key": "autoRefresh", "type": "boolean", "label": "Check the schedule and signals every 10 minutes", "defaultValue": true },
+      { "key": "notifyOnDelivery", "type": "boolean", "label": "Notify when a Codex reset is confirmed delivered", "defaultValue": false }
+    ]
+  }
+}
