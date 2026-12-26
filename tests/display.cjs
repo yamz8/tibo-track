@@ -99,6 +99,15 @@ for (const [ms, expected, nextTick] of [
     assert.equal(display.tickInterval(deadline, now, true), (ms % 1000) || 1000)
 }
 assert.equal(String(display.countdown(9, strings, n => "٠١٢٣٤٥٦٧٨٩"[n])), "٠٩s")
+for (const [text,zero,expected] of [
+    ["7h 53m", "0", [["7", "h"], ["53", "m"]]],
+    ["09s", "0", [["09", "s"]]],
+    ["1日 07時間", "0", [["1", "日"], ["07", "時間"]]],
+    ["۷h ۰۳m", "۰", [["۷", "h"], ["۰۳", "m"]]],
+    ["৭h ০৩m", "০", [["৭", "h"], ["০৩", "m"]]]
+]) {
+    assert.deepEqual(Array.from(display.durationFields(text, zero), f => [f.digits, f.unit]), expected)
+}
 assert.equal(display.remainingSeconds(undefined, deadline), 0)
 assert.equal(display.remainingSeconds(deadline, deadline), 0)
 assert.equal(display.tickInterval(deadline, deadline - 1, true), 16)

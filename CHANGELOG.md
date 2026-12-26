@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.1 · 2026-12-26
+
+- Align the stopwatch with neighboring bar icons and give the countdown stronger digits and smaller unit labels. The vertical bar keeps its stacked layout.
+- Use the shorter [yamz8/tibo-track](https://github.com/yamz8/tibo-track) repository address for installation.
+
 ## 1.18.0 · 2026-12-26
 
 First public release of **Tibo Track**, previously developed locally as Reset Watch.

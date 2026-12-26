@@ -192,3 +192,13 @@ function countdown(seconds, strings, number) {
         return strings.t("hoursMinutes").arg(number(Math.floor(minutes / 60))).arg(twoDigits(minutes % 60))
     return strings.t("minutes").arg(twoDigits(minutes))
 }
+
+// Unit suffixes can contain several characters. Keep localized digits together.
+function durationFields(text, zeroDigit) {
+    const zero = (zeroDigit || "0").charCodeAt(0)
+    return text.trim().split(/\s+/).map(word => {
+        let i = 0
+        while (i < word.length && word.charCodeAt(i) >= zero && word.charCodeAt(i) < zero + 10) ++i
+        return {digits: word.slice(0, i), unit: word.slice(i)}
+    })
+}

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "yamz8.tibo-track",
   "name": "Tibo Track",
-  "version": "1.18.0",
+  "version": "1.18.1",
   "author": "yamz8",
   "license": "MIT",
   "description": "Track Codex reset announcements and browse 12 weeks of reset history.",

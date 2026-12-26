@@ -94,6 +94,9 @@ BarWidget {
         id: button
         anchors.fill: parent
         bar: root.bar
+        readonly property bool showTimer: root.timed && !root.vertical
+        labelVisible: !showTimer
+        fixedWidth: showTimer ? Math.ceil(timerLabel.implicitWidth + 2 * scaledHorizontalMargin) : -1
         text: root.timed ? root.icon + (root.vertical ? "\n" : " ") + Display.literal(
             root.vertical ? root.durationText.replace(/\s+/g, "\n") : root.durationText)
             : root.vertical ? root.icon : root.icon + " " + Display.literal(stringsCatalog.t(
@@ -104,6 +107,10 @@ BarWidget {
         activeColor: root.phase === "delivered" ? details.confirmedColor
             : root.phase === "hinted" || root.phase === "delayed" ? Commons.Color.warning
             : root.timed && details.remaining < 60 ? Commons.Color.urgent : Commons.Color.accent
+        Accessible.role: Accessible.Button
+        Accessible.name: stringsCatalog.t("barTooltip").arg(stringsCatalog.t("title")).arg(
+            root.timed ? root.durationText : details.statusText)
+        Accessible.onPressAction: triggerPress(Qt.LeftButton)
         pressFeedbackButtons: Qt.LeftButton
         tooltipText: Display.literal(stringsCatalog.t("barTooltip").arg(stringsCatalog.t("title"))
             .arg(details.postDeadline ? details.deadlineInfo
@@ -113,6 +120,60 @@ BarWidget {
             if (mouseButton === Qt.LeftButton) {
                 if (root.opened) root.close()
                 else root.open()
+            }
+        }
+
+        Row {
+            id: timerLabel
+            visible: button.showTimer
+            anchors.centerIn: parent
+            height: button.height
+            spacing: Style.spacing.sm
+            scale: button.pressScale
+            readonly property var fields: button.showTimer
+                ? Display.durationFields(root.durationText, Commons.I18n.zeroDigit) : []
+
+            OpticalGlyph {
+                width: Style.bar.iconCanvas
+                height: timerLabel.height
+                text: root.icon
+                fontFamily: button.fontFamily
+                fontSize: button.fontSize
+                paintedSize: Style.bar.iconSize
+                color: button.activeColor
+            }
+            Repeater {
+                model: timerLabel.fields.length
+                Row {
+                    required property int index
+                    readonly property var field: timerLabel.fields[index]
+                    height: timerLabel.height
+                    spacing: Style.space(1)
+                    FontMetrics { id: metrics; font: figures.font }
+                    Text {
+                        id: figures
+                        text: parent.field ? parent.field.digits : ""
+                        textFormat: Text.PlainText
+                        font.family: button.fontFamily
+                        font.pixelSize: button.fontSize
+                        font.weight: Font.DemiBold
+                        font.features: ({"tnum": 1})
+                        color: button.activeColor
+                        renderType: Text.QtRendering
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: (metrics.descent - metrics.ascent + metrics.tightBoundingRect("0").height) / 2
+                    }
+                    Text {
+                        anchors.baseline: figures.baseline
+                        text: parent.field ? parent.field.unit : ""
+                        textFormat: Text.PlainText
+                        font.family: button.fontFamily
+                        font.pixelSize: Math.round(button.fontSize * 0.85)
+                        color: button.foreground
+                        opacity: 0.85
+                        renderType: Text.QtRendering
+                    }
+                }
             }
         }
     }
