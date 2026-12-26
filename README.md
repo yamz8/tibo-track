@@ -11,7 +11,7 @@ Tibo Track puts a countdown on the right of your [Omarchy](https://omarchy.org/)
 ## Install
 
 ```sh
-omarchy plugin add https://github.com/yamz8/omarchy-tibo-track.git --enable
+omarchy plugin add https://github.com/yamz8/tibo-track.git --enable
 ```
 
 Choose **right** if Omarchy asks where to put the widget. Tested on Omarchy 4.6.3 with Quickshell, Python 3.11 or newer, curl, the system time zone database, and Omarchy’s built-in reminder and notification tools. No API key or X login is required.
