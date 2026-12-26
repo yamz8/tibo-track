@@ -35,11 +35,6 @@ This is an independent community plugin. It tracks public announcements and cann
 | Refresh | Check now. Checks within one minute share a cached result. |
 | Bell | Turn desktop notifications for newly confirmed deliveries on or off. The bell is off by default. |
 
-<p align="center">
-  <img src="docs/reminders.png" width="47%" alt="Reminder options for an announced deadline">
-  <img src="docs/history.png" width="47%" alt="Twelve-week calendar of regular and banked resets">
-</p>
-
 **Reminders** use Omarchy’s native timers, which work in whole minutes. The plugin rounds up, so a reminder can arrive up to a minute late. Pick a time at least one minute away. Saved reminders keep their original time if the announcement changes. You can cancel and reschedule them in the alarm menu.
 
 **Confirmation notifications** depend on the next successful check. With automatic checks paused, use Refresh to check for delivery. A first installation or a cached read does not send a backlog of alerts.
